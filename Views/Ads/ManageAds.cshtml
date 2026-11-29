@@ -1,0 +1,122 @@
+@model IEnumerable<CampusMarket.Models.Ad>
+
+@{
+    ViewData["Title"] = "Gestionare anunturi";
+
+    var statusGroups = new[]
+    {
+        new { Key = "In asteptare", Label = "In asteptare", Badge = "bg-warning text-dark" },
+        new { Key = "Aprobat", Label = "Aprobate", Badge = "bg-success" },
+        new { Key = "Respins", Label = "Respinse", Badge = "bg-danger" }
+    };
+}
+
+<h2 class="mb-4">Gestionare anunturi</h2>
+
+@if (TempData["message"] != null)
+{
+    <div class="alert alert-success">@TempData["message"]</div>
+}
+
+@if (TempData["error"] != null)
+{
+    <div class="alert alert-danger">@TempData["error"]</div>
+}
+
+@foreach (var group in statusGroups)
+{
+    var adsInGroup = Model.Where(a => a.Status == group.Key).ToList();
+
+    <div class="mb-5">
+        <h4 class="mb-3">
+            @group.Label
+            <span class="badge @group.Badge ms-2">@adsInGroup.Count</span>
+        </h4>
+
+        @if (!adsInGroup.Any())
+        {
+            <p class="text-muted">Nu exista anunturi in aceasta categorie.</p>
+        }
+        else
+        {
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Imagine</th>
+                        <th>Titlu</th>
+                        <th>Categorie</th>
+                        <th>Pret</th>
+                        <th>Stoc</th>
+                        <th>Stare produs</th>
+                        <th>Status & Feedback</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ad in adsInGroup)
+                    {
+                        var isRejected = ad.Status == "Respins";
+                        <tr>
+                            <td>
+                                <img src="@ad.ImageUrl" alt="@ad.Title" style="width: 70px; height: 70px; object-fit: cover;" class="rounded" />
+                            </td>
+                            <td>
+                                <div>@ad.Title</div>
+                                @if (!string.IsNullOrWhiteSpace(ad.AdminFeedback))
+                                {
+                                    <small class="text-danger d-block">Feedback: @ad.AdminFeedback</small>
+                                }
+                            </td>
+                            <td>@ad.Category?.Name</td>
+                            <td>@ad.Price RON</td>
+                            <td>@ad.Stock</td>
+                            <td>@ad.Condition</td>
+                            <td>
+                                <form asp-controller="Ads" asp-action="UpdateStatus" method="post" class="d-flex flex-column gap-2">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@ad.Id" />
+
+                                    <div class="d-flex gap-2">
+                                        <select name="status"
+                                                class="form-select form-select-sm status-select"
+                                                style="width: auto;"
+                                                onchange="toggleFeedback(this)">
+                                            <option value="In asteptare" selected="@(ad.Status == "In asteptare")">In asteptare</option>
+                                            <option value="Aprobat" selected="@(ad.Status == "Aprobat")">Aprobat</option>
+                                            <option value="Respins" selected="@(ad.Status == "Respins")">Respins</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary">Salveaza</button>
+                                    </div>
+
+                                    <input type="text"
+                                           name="adminFeedback"
+                                           value="@ad.AdminFeedback"
+                                           placeholder="Motivul respingerii (obligatoriu)..."
+                                           class="form-control form-control-sm feedback-input @(isRejected ? "" : "d-none")"
+                                           required="@(isRejected ? "required" : null)" />
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function toggleFeedback(selectEl) {
+            const form = selectEl.closest("form");
+            const feedbackInput = form.querySelector(".feedback-input");
+
+            if (selectEl.value === "Respins") {
+                feedbackInput.classList.remove("d-none");
+                feedbackInput.setAttribute("required", "required");
+                feedbackInput.focus();
+            } else {
+                feedbackInput.classList.add("d-none");
+                feedbackInput.removeAttribute("required");
+            }
+        }
+    </script>
+}

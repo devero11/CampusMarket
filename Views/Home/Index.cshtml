@@ -1,8 +1,67 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model IEnumerable<CampusMarket.Models.Ad>
+
+@{
+    ViewData["Title"] = "Anunturi";
+    var categories = ViewBag.Categories as List<CampusMarket.Models.Category> ?? new();
+    int? selectedCategory = ViewBag.SelectedCategory;
+    string? search = ViewBag.Search;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<h2 class="mb-4">Anunturi disponibile</h2>
+
+<form method="get" asp-controller="Ads" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-md-5">
+        <input type="text" name="search" value="@search" class="form-control" placeholder="Cauta dupa titlu sau descriere..." />
+    </div>
+    <div class="col-md-4">
+        <select name="categoryId" class="form-select">
+            <option value="">Toate categoriile</option>
+            @foreach (var cat in categories)
+            {
+                <option value="@cat.Id" selected="@(selectedCategory == cat.Id)">@cat.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100">Filtreaza</button>
+        @if (!string.IsNullOrWhiteSpace(search) || selectedCategory.HasValue)
+        {
+            <a asp-controller="Ads" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Nu exista anunturi disponibile momentan.</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        @foreach (var ad in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <img src="@ad.ImageUrl"
+                         alt="@ad.Title"
+                         class="card-img-top"
+                         style="height: 200px; object-fit: cover;" />
+                    <div class="card-body d-flex flex-column">
+                        <span class="badge bg-secondary align-self-start mb-2">@ad.Category?.Name</span>
+                        <h5 class="card-title">@ad.Title</h5>
+                        <p class="card-text text-muted small text-truncate">@ad.Description</p>
+                        <div class="mt-auto">
+                            <p class="fw-bold fs-5 mb-1">@ad.Price RON</p>
+                            <small class="text-muted">Stare: @ad.Condition &middot; Stoc: @ad.Stock</small>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0">
+                        <a asp-controller="Ads" asp-action="Details" asp-route-id="@ad.Id" class="btn btn-outline-primary btn-sm w-100">
+                            Vezi detalii
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

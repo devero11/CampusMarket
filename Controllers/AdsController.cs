@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+
 namespace CampusMarket.Controllers
 {
     public class AdsController : Controller
@@ -121,6 +122,242 @@ namespace CampusMarket.Controllers
         }
 
 
+//////////////////////////////////////////        
+// Edit and Delete 
+//////////////////////////////////////////
 
+      [HttpGet]
+      [Authorize(Roles = "Seller")]
+      public async Task<IActionResult> Edit(int id)
+      {
+          var ad = await _db.Ads.FirstOrDefaultAsync(a => a.Id == id);
+          if (ad == null)
+          {
+              return NotFound();
+          }
+
+          var userId = _userManager.GetUserId(User);
+          if (ad.SellerId != userId)
+          {
+              return Forbid();
+          }
+
+          ad.Categ = await GetAllCategories();
+          return View(ad);
+      }
+
+
+//////////////////////////////////////////
+
+      [HttpPost]
+      [Authorize(Roles = "Seller")]
+      [ValidateAntiForgeryToken]
+      public async Task<IActionResult> Edit(int id, Ad ad, IFormFile? image)
+      {
+          if (id != ad.Id)
+          {
+              return BadRequest();
+          }
+
+          ModelState.Remove("SellerId");
+          ModelState.Remove("ImageUrl");
+
+          var existingAd = await _db.Ads.FirstOrDefaultAsync(a => a.Id == id);
+          if (existingAd == null)
+          {
+              return NotFound();
+          }
+
+          var userId = _userManager.GetUserId(User);
+          if (existingAd.SellerId != userId)
+          {
+              return Forbid();
+          }
+
+          var allowedExt = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+          string? newFileName = null;
+          string? newFilePath = null;
+
+          if (image != null && image.Length > 0)
+          {
+              var ext = Path.GetExtension(image.FileName).ToLowerInvariant();
+              if (!allowedExt.Contains(ext))
+              {
+                  ModelState.AddModelError("ImageUrl", "Format invalid. Sunt permise doar : .jpeg, .jpg, .png, .webp");
+              }
+          }
+
+          if (!ModelState.IsValid)
+          {
+              ad.ImageUrl = existingAd.ImageUrl;
+              ad.Categ = await GetAllCategories();
+              return View(ad);
+          }
+
+          if (image != null && image.Length > 0)
+          {
+              var imagesFolder = Path.Combine(_env.WebRootPath, "images");
+              Directory.CreateDirectory(imagesFolder);
+              newFileName = Guid.NewGuid().ToString() + Path.GetExtension(image.FileName).ToLowerInvariant();
+              newFilePath = Path.Combine(imagesFolder, newFileName);
+
+              using (var stream = new FileStream(newFilePath, FileMode.Create))
+              {
+                  await image.CopyToAsync(stream);
+              }
+          }
+
+          var oldImageUrl = existingAd.ImageUrl;
+
+          try
+          {
+              existingAd.Title = ad.Title;
+              existingAd.Description = ad.Description;
+              existingAd.Price = ad.Price;
+              existingAd.CategoryId = ad.CategoryId;
+              existingAd.Status = "In asteptare";
+              existingAd.AdminFeedback = null;
+              existingAd.isActive = false;
+
+              if (newFileName != null)
+              {
+                  existingAd.ImageUrl = "/images/" + newFileName;
+              }
+
+
+              await _db.SaveChangesAsync();
+
+              if (newFileName != null && !string.IsNullOrEmpty(oldImageUrl))
+              {
+                  var oldFilePath = Path.Combine(
+                      _env.WebRootPath,
+                      oldImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+
+                  if (System.IO.File.Exists(oldFilePath))
+                  {
+                      System.IO.File.Delete(oldFilePath);
+                  }
+              }
+
+              TempData["message"] = "Anuntul a fost actualizat.";
+              return RedirectToAction("MyAds");
+          }
+          catch (Exception)
+          {
+              if (!string.IsNullOrEmpty(newFilePath) && System.IO.File.Exists(newFilePath))
+              {
+                  System.IO.File.Delete(newFilePath);
+              }
+
+              ModelState.AddModelError("", "A aparut o eroare la actualizarea anuntului. Te rugam sa incerci din nou!");
+              ad.ImageUrl = existingAd.ImageUrl;
+              ad.Categ = await GetAllCategories();
+              return View(ad);
+          }
+      }
+
+
+
+
+//////////////////////////////////////////
+//////////////////////////////////////////
+//////////////////////////////////////////
+
+      [HttpPost]
+      [Authorize(Roles = "Seller")]
+      [ValidateAntiForgeryToken]
+      public async Task<IActionResult> Delete(int id)
+      {
+          var ad = await _db.Ads.FirstOrDefaultAsync(a => a.Id == id);
+          if (ad == null)
+          {
+              return NotFound();
+          }
+
+          var userId = _userManager.GetUserId(User);
+          if (ad.SellerId != userId)
+          {
+              return Forbid();
+          }
+
+          var imageUrl = ad.ImageUrl;
+
+          try
+          {
+              _db.Ads.Remove(ad);
+              await _db.SaveChangesAsync();
+
+              if (!string.IsNullOrEmpty(imageUrl))
+              {
+                  var filePath = Path.Combine(
+                      _env.WebRootPath,
+                      imageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+
+                  if (System.IO.File.Exists(filePath))
+                  {
+                      System.IO.File.Delete(filePath);
+                  }
+              }
+
+              TempData["message"] = "Anuntul a fost sters.";
+              return RedirectToAction("MyAds");
+          }
+          catch (Exception)
+          {
+              TempData["message"] = "A aparut o eroare la stergerea anuntului. Te rugam sa incerci din nou!";
+              return RedirectToAction("MyAds");
+          }
+      }
+
+
+
+//////////////////////////////////////////
+/// Admin logic 
+//////////////////////////////////////////
+
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ManageAds()
+        {
+            var allAds = await _db.Ads
+                .Include(a => a.Category)
+                .OrderByDescending(a => a.Id)
+                .ToListAsync();
+
+            return View(allAds);
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateStatus(int id, string status, string? adminFeedback)
+        {
+            var allowedStatuses = new[] { "In asteptare", "Aprobat", "Respins" };
+            if (!allowedStatuses.Contains(status))
+            {
+                return BadRequest();
+            }
+        
+            var ad = await _db.Ads.FirstOrDefaultAsync(a => a.Id == id);
+            if (ad == null)
+            {
+                return NotFound();
+            }
+        
+            if (status == "Respins" && string.IsNullOrWhiteSpace(adminFeedback))
+            {
+                TempData["error"] = $"Trebuie sa introduci un motiv/feedback pentru a respinge anuntul \"{ad.Title}\".";
+                return RedirectToAction("ManageAds");
+            }
+        
+            ad.Status = status;
+            ad.isActive = (status == "Aprobat");
+            ad.AdminFeedback = (status == "Respins") ? adminFeedback!.Trim() : null;
+        
+            await _db.SaveChangesAsync();
+        
+            TempData["message"] = $"Statusul anuntului \"{ad.Title}\" a fost actualizat la: {status}.";
+            return RedirectToAction("ManageAds");
+        }
     }
 }

@@ -20,6 +20,7 @@ services:
     ports:
       - "5000:8080"
     environment:
+      - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
       - ConnectionStrings__DefaultConnection=Server=db,1433;Database=CampusMarketDb;User Id=sa;Password=ParolaBazaDeDate1!;TrustServerCertificate=True;
     depends_on:
