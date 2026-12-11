@@ -31,6 +31,7 @@ namespace CampusMarket.Controllers
 
         [HttpPost]
         [Authorize(Roles = "Seller")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> New(Ad ad, IFormFile? image)
         {
             ModelState.Remove("SellerId");
@@ -89,6 +90,7 @@ namespace CampusMarket.Controllers
 
 
         [HttpGet]
+        [Authorize(Roles ="Seller")]
         public async Task<IActionResult> MyAds()
         {
             var userId = _userManager.GetUserId(User);
@@ -218,6 +220,8 @@ namespace CampusMarket.Controllers
               existingAd.Status = "In asteptare";
               existingAd.AdminFeedback = null;
               existingAd.isActive = false;
+                existingAd.Condition = ad.Condition;
+                existingAd.Stock = ad.Stock;
 
               if (newFileName != null)
               {
@@ -359,5 +363,34 @@ namespace CampusMarket.Controllers
             TempData["message"] = $"Statusul anuntului \"{ad.Title}\" a fost actualizat la: {status}.";
             return RedirectToAction("ManageAds");
         }
+
+
+
+        [HttpGet]
+        public async Task<IActionResult>Details(int id)
+        {
+            var ad = await _db.Ads
+                        .Include(a => a.Category)
+                        .Include(a => a.Seller)
+                        .Include(a => a.Reviews)
+                            .ThenInclude(r => r.User)
+                        .FirstOrDefaultAsync(a => a.Id == id);
+            if (ad == null) return NotFound();
+            var currentuser = _userManager.GetUserId(User);
+            if ((!ad.isActive || ad.Status != "Aprobat") &&
+                ad.SellerId != currentuser && !User.IsInRole("Admin"))
+                return NotFound();
+
+            var profile = await _db.UserProfiles
+                                .FirstOrDefaultAsync(p => p.UserId == ad.SellerId);
+            ViewBag.SellerName = !string.IsNullOrWhiteSpace(profile?.FullName) ? profile.FullName
+                : (ad.Seller?.UserName ?? "Necunoscut");
+            ViewBag.CurrentUserId = currentuser;
+
+
+            return View(ad);
+
+        }
+
     }
 }

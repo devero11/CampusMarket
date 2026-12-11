@@ -3,17 +3,24 @@
 @{
     ViewData["Title"] = "Anunturi";
     var categories = ViewBag.Categories as List<CampusMarket.Models.Category> ?? new();
+    var conditions = ViewBag.Conditions as List<string> ?? new();
     int? selectedCategory = ViewBag.SelectedCategory;
     string? search = ViewBag.Search;
+    string? selectedCondition = ViewBag.SelectedCondition;
+    string? sortBy = ViewBag.SortBy;
+    bool hasFilters = !string.IsNullOrWhiteSpace(search)
+        || selectedCategory.HasValue
+        || !string.IsNullOrWhiteSpace(selectedCondition)
+        || !string.IsNullOrWhiteSpace(sortBy);
 }
 
 <h2 class="mb-4">Anunturi disponibile</h2>
 
-<form method="get" asp-controller="Ads" asp-action="Index" class="row g-2 mb-4">
-    <div class="col-md-5">
-        <input type="text" name="search" value="@search" class="form-control" placeholder="Cauta dupa titlu sau descriere..." />
+<form method="get" asp-controller="Home" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-md-3">
+        <input type="text" name="search" value="@search" class="form-control" placeholder="Cauta dupa titlu..." />
     </div>
-    <div class="col-md-4">
+    <div class="col-md-2">
         <select name="categoryId" class="form-select">
             <option value="">Toate categoriile</option>
             @foreach (var cat in categories)
@@ -22,11 +29,29 @@
             }
         </select>
     </div>
-    <div class="col-md-3 d-flex gap-2">
+    <div class="col-md-2">
+        <select name="condition" class="form-select">
+            <option value="">Toate starile</option>
+            @foreach (var cond in conditions)
+            {
+                <option value="@cond" selected="@(selectedCondition == cond)">@cond</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="sortBy" class="form-select">
+            <option value="" selected="@(string.IsNullOrEmpty(sortBy))">Cele mai noi</option>
+            <option value="price_asc" selected="@(sortBy == "price_asc")">Pret: crescator</option>
+            <option value="price_desc" selected="@(sortBy == "price_desc")">Pret: descrescator</option>
+            <option value="rating_asc" selected="@(sortBy == "rating_asc")">Rating: crescator</option>
+            <option value="rating_desc" selected="@(sortBy == "rating_desc")">Rating: descrescator</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
         <button type="submit" class="btn btn-primary w-100">Filtreaza</button>
-        @if (!string.IsNullOrWhiteSpace(search) || selectedCategory.HasValue)
+        @if (hasFilters)
         {
-            <a asp-controller="Ads" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
         }
     </div>
 </form>
@@ -37,9 +62,12 @@
 }
 else
 {
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
         @foreach (var ad in Model)
         {
+            var ratedReviews = ad.Reviews?.Where(r => r.Rating.HasValue).ToList() ?? new();
+            double avgRating = ratedReviews.Any() ? ratedReviews.Average(r => r.Rating!.Value) : 0;
+
             <div class="col">
                 <div class="card h-100 shadow-sm">
                     <img src="@ad.ImageUrl"
@@ -52,7 +80,17 @@ else
                         <p class="card-text text-muted small text-truncate">@ad.Description</p>
                         <div class="mt-auto">
                             <p class="fw-bold fs-5 mb-1">@ad.Price RON</p>
-                            <small class="text-muted">Stare: @ad.Condition &middot; Stoc: @ad.Stock</small>
+                            <small class="text-muted d-block">Stare: @ad.Condition &middot; Stoc: @ad.Stock</small>
+                            <small class="text-warning fw-semibold">
+                                @if (ratedReviews.Any())
+                                {
+                                    <span>@avgRating.ToString("0.0") (@ratedReviews.Count)</span>
+                                }
+                                else
+                                {
+                                    <span>Fara recenzii</span>
+                                }
+                            </small>
                         </div>
                     </div>
                     <div class="card-footer bg-transparent border-top-0">
@@ -64,4 +102,30 @@ else
             </div>
         }
     </div>
+
+    @if (ViewBag.lastPage > 1)
+    {
+        <nav aria-label="Paginare anunturi" class="mt-4">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                    <a class="page-link" href="@ViewBag.PaginationBaseUrl=1" aria-label="Prima pagina">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+
+                @for (int i = 1; i <= ViewBag.lastPage; i++)
+                {
+                    <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                        <a class="page-link" href="@ViewBag.PaginationBaseUrl=@i">@i</a>
+                    </li>
+                }
+
+                <li class="page-item @(ViewBag.CurrentPage == ViewBag.lastPage ? "disabled" : "")">
+                    <a class="page-link" href="@ViewBag.PaginationBaseUrl=@ViewBag.lastPage" aria-label="Ultima pagina">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    }
 }

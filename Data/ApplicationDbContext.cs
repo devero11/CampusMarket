@@ -13,6 +13,7 @@ namespace CampusMarket.Data
         public DbSet<FavoriteItem> FavoriteItems { get; set; }
         public DbSet<Review> Reviews { get; set; }
         public DbSet<SellerRequest> SellerRequests { get; set; }
+        public DbSet<UserProfile> UserProfiles { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -52,6 +53,19 @@ namespace CampusMarket.Data
             builder.Entity<Category>()
                 .HasIndex(c => c.Name)
                 .IsUnique();
+
+
+            builder.Entity<UserProfile>()
+                   .HasOne(p => p.User)
+                   .WithOne()
+                   .HasForeignKey<UserProfile>(p => p.UserId)
+                   .IsRequired()
+                   .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<UserProfile>()
+                .HasIndex(p => p.UserId)
+                .IsUnique();
+
         }
    
     }

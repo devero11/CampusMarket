@@ -74,6 +74,32 @@ namespace CampusMarket.Controllers
                 RequestDate = DateTime.Now
             };
             _db.SellerRequests.Add(request);
+
+            var exisProfile = await _db.UserProfiles
+                .FirstOrDefaultAsync(p => p.UserId == userId);
+            if(exisProfile == null)
+            {
+                _db.UserProfiles.Add(new UserProfile
+                {
+                    UserId = userId,
+                    FullName = fullName.Trim(),
+                    ContactPhone = phoneNumber.Trim()
+                });
+
+            }
+            else
+            {
+                if(string.IsNullOrWhiteSpace(exisProfile.FullName))
+                {
+                    exisProfile.FullName = fullName.Trim();
+                }
+                if(string.IsNullOrWhiteSpace(exisProfile.ContactPhone))
+                {
+                    exisProfile.ContactPhone = phoneNumber.Trim();
+                }
+            }
+
+
             await _db.SaveChangesAsync();
 
             TempData["message"] = "Cererea a fost trimisa cu succes.";

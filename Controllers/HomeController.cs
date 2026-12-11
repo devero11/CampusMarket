@@ -34,10 +34,11 @@ public class HomeController : Controller
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> Index(int? categoryId, string? search)
+    public async Task<IActionResult> Index(int? categoryId, string? search, string? condition ,string? sortBy)
     {
         var query = _db.Ads
             .Include(a => a.Category)
+            .Include(a => a.Reviews)
             .Where(a => a.Status == "Aprobat" && a.isActive);
     
         if (categoryId.HasValue)
@@ -49,15 +50,77 @@ public class HomeController : Controller
         {
             query = query.Where(a => a.Title.Contains(search) || a.Description.Contains(search));
         }
-    
+
+        if(!string.IsNullOrWhiteSpace(condition))
+        {
+            query = query.Where(a => a.Condition == condition);
+        }
+
+        query = sortBy switch
+        {
+            "price_asc" => query.OrderBy(a => a.Price),
+            "price_desc" => query.OrderByDescending(a => a.Price),
+            "rating_asc" => query.OrderBy(a => a.Reviews.Where(r => r.Rating.HasValue)
+                                                         .Average(r => (double?)r.Rating) ?? 0),
+            "rating_desc" => query.OrderByDescending(a => a.Reviews.Where(r => r.Rating.HasValue)
+                                                                    .Average(r => (double?)r.Rating) ?? 0),
+            _ => query.OrderByDescending(a => a.Id) 
+        };
+
+
+        int _perPage = 3;
+        int totalItems = await query.CountAsync();
+        int lastPage = (int)Math.Ceiling((double)totalItems / _perPage);
+
+        if (!int.TryParse(HttpContext.Request.Query["page"], out int currentPage ) || currentPage <  1)
+        {
+            currentPage = 1;
+        }
+        if(lastPage > 0 && currentPage > lastPage)
+        {
+            currentPage = lastPage;
+        }
+        var offset = (currentPage - 1) * _perPage;
+
         var approvedAds = await query
-            .OrderByDescending(a => a.Id)
-            .ToListAsync();
-    
+                            .Skip(offset)
+                            .Take(_perPage)
+                            .ToListAsync();
+
+        var queryParams = new List<string>();
+        if (categoryId.HasValue)
+        {
+            queryParams.Add($"categoryId={categoryId.Value}");
+                
+                }
+        if(!string.IsNullOrWhiteSpace(search))
+        {
+            queryParams.Add($"search={Uri.EscapeDataString(search)}");
+        }
+        if(!string.IsNullOrWhiteSpace(condition))
+        {
+            queryParams.Add($"search={Uri.EscapeDataString(condition)}");
+        }
+        if(!string.IsNullOrWhiteSpace(sortBy))
+        {
+            queryParams.Add($"search-{Uri.EscapeDataString(sortBy)}");
+        }
+
+        ViewBag.PaginationBaseUrl = queryParams.Any()
+                 ? "/Home/Index?" + string.Join("&", queryParams) + "&page"
+                 : "/Home/Index?page";
+
+        ViewBag.lastPage = lastPage;
+        ViewBag.CurrentPage = currentPage;
+
         ViewBag.Categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync();
+
+        ViewBag.Conditions = new List<string> { "Nou", "Ca nou", "Utilizat" };
         ViewBag.SelectedCategory = categoryId;
         ViewBag.Search = search;
-    
+
+        ViewBag.SelectedCondition = condition;
+        ViewBag.SortBy = sortBy;
         return View(approvedAds);
     }
 }

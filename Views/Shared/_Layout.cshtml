@@ -26,12 +26,26 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
-                        @if (User.Identity != null && User.Identity.IsAuthenticated && !User.IsInRole("Seller") && !User.IsInRole("Admin"))
+                       @if (User.Identity != null && User.Identity.IsAuthenticated)
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-controller="CartItems" asp-action="Index">Cos</a>
+    </li>
+}
+
+@if (User.Identity != null && User.Identity.IsAuthenticated && !User.IsInRole("Seller") && !User.IsInRole("Admin"))
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-controller="SellerRequests" asp-action="Create">Devino vanzator</a>
+    </li>
+}
+                        @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="SellerRequests" asp-action="Create">Devino vanzator</a>
+                                <a class="nav-link text-dark" asp-controller="UserProfiles" asp-action="Index">Profilul meu</a>
                             </li>
                         }
+
                         @if (User.IsInRole("Seller"))
                         {
                             <li class="nav-item">
