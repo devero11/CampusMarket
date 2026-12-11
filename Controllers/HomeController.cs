@@ -58,12 +58,17 @@ public class HomeController : Controller
 
         query = sortBy switch
         {
-            "price_asc" => query.OrderBy(a => a.Price),
-            "price_desc" => query.OrderByDescending(a => a.Price),
+            "price_asc" => query
+                             .OrderBy(a => a.Price)
+                             .ThenByDescending(a=>a.Id),
+            "price_desc" => query.OrderByDescending(a => a.Price)
+                               .ThenByDescending(a => a.Id),
             "rating_asc" => query.OrderBy(a => a.Reviews.Where(r => r.Rating.HasValue)
-                                                         .Average(r => (double?)r.Rating) ?? 0),
+                                                         .Average(r => (double?)r.Rating) ?? 0)
+                    .ThenByDescending(a => a.Id),
             "rating_desc" => query.OrderByDescending(a => a.Reviews.Where(r => r.Rating.HasValue)
-                                                                    .Average(r => (double?)r.Rating) ?? 0),
+                                                                    .Average(r => (double?)r.Rating) ?? 0)
+            .ThenByDescending(a=>a.Id),
             _ => query.OrderByDescending(a => a.Id) 
         };
 
@@ -99,11 +104,11 @@ public class HomeController : Controller
         }
         if(!string.IsNullOrWhiteSpace(condition))
         {
-            queryParams.Add($"search={Uri.EscapeDataString(condition)}");
+            queryParams.Add($"condition={Uri.EscapeDataString(condition)}");
         }
         if(!string.IsNullOrWhiteSpace(sortBy))
         {
-            queryParams.Add($"search-{Uri.EscapeDataString(sortBy)}");
+            queryParams.Add($"sortBy={Uri.EscapeDataString(sortBy)}");
         }
 
         ViewBag.PaginationBaseUrl = queryParams.Any()
@@ -115,7 +120,7 @@ public class HomeController : Controller
 
         ViewBag.Categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync();
 
-        ViewBag.Conditions = new List<string> { "Nou", "Ca nou", "Utilizat" };
+        ViewBag.Conditions = new List<string> { "Nou", "Ca nou", "Folosit" };
         ViewBag.SelectedCategory = categoryId;
         ViewBag.Search = search;
 

@@ -37,6 +37,7 @@ namespace CampusMarket.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> New(Category cat)
         {
             if(!ModelState.IsValid)
@@ -79,6 +80,7 @@ namespace CampusMarket.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Category reqCat)
         {
             Category? cat = await _db.Categories.FindAsync(id);
@@ -113,6 +115,7 @@ namespace CampusMarket.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
             Category? cat = await _db.Categories.FindAsync(id);
