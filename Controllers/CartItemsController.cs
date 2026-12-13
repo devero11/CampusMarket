@@ -190,15 +190,38 @@ namespace CampusMarket.Controllers
                 }
             }
 
+            var order = new Order
+            {
+                UserId = userId,
+                OrderDate = DateTime.Now,
+                Status = "Rezervata",
+                TotalPrice = items.Sum(i => i.Ad!.Price * i.Quantity)
+
+
+            };
+
+
+
             foreach(var item in items)
             {
+                order.OrderItems.Add(new OrderItem
+                {
+                    AdId = item.AdId,
+                    SellerId = item.Ad!.SellerId,
+                    AdTitle = item.Ad.Title,
+                    Quantity = item.Quantity,
+                    UnitPrice = item.Ad.Price
+                });
+
+
                 item.Ad.Stock -= item.Quantity;
             }
+            _db.Orders.Add(order);
             _db.CartItems.RemoveRange(items);
             await _db.SaveChangesAsync();
 
             TempData["message"] = "Rezervarea a fost efectuta cu succes! Informatii despre plata si preluare vor fi trimis pe email! ";
-            return RedirectToAction("Index");
+            return RedirectToAction("Details", "Orders", new {id = order.Id});
 
         }
     }

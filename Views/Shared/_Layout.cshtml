@@ -70,6 +70,24 @@
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Categorii</a>
                             </li>
                         }
+                        @if (User.Identity != null && User.Identity.IsAuthenticated  && !User.IsInRole("Admin") ) 
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Orders" asp-action="Index">Comenzile mele</a>
+                            </li>
+                        }
+                        @if (User.IsInRole("Seller"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Orders" asp-action="Sales">Vanzarile mele</a>
+                            </li>
+                        }
+                        @if (User.IsInRole("Admin"))
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-controller="Users" asp-action="Index">Utilizatori</a>
+    </li>
+}
                     </ul>
                     <partial name="_LoginPartial" />
                 </div>

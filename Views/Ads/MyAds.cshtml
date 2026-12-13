@@ -30,6 +30,7 @@ else
                 <th>Stoc</th>
                 <th>Stare</th>
                 <th>Status</th>
+                <th>Actiuni</th>
             </tr>
         </thead>
         <tbody>
@@ -53,6 +54,10 @@ else
                         {
                             <span class="badge bg-success">Aprobat</span>
                         }
+                        else if (ad.Status == "Inactiv")
+                        {
+                            <span class="badge bg-secondary">Inactiv</span>
+                        }
                         else
                         {
                             <span class="badge bg-danger">@ad.Status</span>
@@ -63,22 +68,36 @@ else
                         }
                     </td>
                     <td>
-                      <a asp-controller="Ads" asp-action="Edit" asp-route-id="@ad.Id">Edit</a>
-                    </td>
-                    <td>
-                      <form asp-controller="Ads"
-                            asp-action="Delete"
-                            asp-route-id="@ad.Id"
-                            method="post"
-                            class="d-inline"
-                            onsubmit="return confirm('Esti sigur ca vrei sa stergi acest anunt?');">
-                          @Html.AntiForgeryToken()
-                          <button type="submit" class="btn btn-danger btn-sm">Sterge</button>
-                      </form>
-                    </td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a asp-controller="Ads" asp-action="Edit" asp-route-id="@ad.Id" class="btn btn-warning btn-sm">Edit</a>
 
+                            @if (ad.Status == "Aprobat" || ad.Status == "In asteptare")
+                            {
+                                <form asp-controller="Ads" asp-action="Deactivate" asp-route-id="@ad.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-secondary btn-sm">Dezactiveaza</button>
+                                </form>
+                            }
+                            else if (ad.Status == "Inactiv" || ad.Status == "Respins")
+                            {
+                                <form asp-controller="Ads" asp-action="RequestApproval" asp-route-id="@ad.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-primary btn-sm">Trimite la aprobare</button>
+                                </form>
+                            }
+
+                            <form asp-controller="Ads"
+                                  asp-action="Delete"
+                                  asp-route-id="@ad.Id"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Esti sigur ca vrei sa stergi acest anunt?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-danger btn-sm">Sterge</button>
+                            </form>
+                        </div>
+                    </td>
                 </tr>
-
             }
         </tbody>
     </table>

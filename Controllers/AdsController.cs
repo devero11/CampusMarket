@@ -73,7 +73,7 @@ namespace CampusMarket.Controllers
                 ad.ImageUrl = "/images/" + fileName;
                 ad.SellerId = _userManager.GetUserId(User)!;
                 ad.Status = "In asteptare";
-                ad.isActive = true;
+                ad.isActive = false ;
 
                 _db.Ads.Add(ad);
                 await _db.SaveChangesAsync();
@@ -328,6 +328,18 @@ namespace CampusMarket.Controllers
                 .OrderByDescending(a => a.Id)
                 .ToListAsync();
 
+
+            var sellers = await _userManager.GetUsersInRoleAsync("Seller");
+            var activeSellIds = new List<string>();
+
+            foreach(var seller in sellers)
+            {
+                activeSellIds.Add(seller.Id);
+            }
+            ViewBag.ActiveSellerIds = activeSellIds; 
+
+             
+
             return View(allAds);
         }
 
@@ -347,10 +359,21 @@ namespace CampusMarket.Controllers
             {
                 return NotFound();
             }
+
+
+            var seller = await _userManager.FindByIdAsync(ad.SellerId);
+            bool isSeller = seller!= null &&
+                await _userManager.IsInRoleAsync(seller, "Seller");
+
+            if(!isSeller)
+            {
+                TempData["error"] = $"Nu poti modifica statusul anuntului \"{ad.Title}\" deoarece utilizatorul nu mai are rol de Seller" ;
+                return RedirectToAction("ManageAds");
+            }
         
             if (status == "Respins" && string.IsNullOrWhiteSpace(adminFeedback))
             {
-                TempData["error"] = $"Trebuie sa introduci un motiv/feedback pentru a respinge anuntul \"{ad.Title}\".";
+                TempData["error"] = $"Trebuie sa introduci un motiv/feedback pentru a respinge anuntul \"{ad.Title}\" .";
                 return RedirectToAction("ManageAds");
             }
         
@@ -392,5 +415,59 @@ namespace CampusMarket.Controllers
 
         }
 
+
+        [HttpPost]
+        [Authorize(Roles = "Seller")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Deactivate(int id)
+        {
+            var ad = await _db.Ads
+                        .Where(a => a.Id == id)
+                        .FirstOrDefaultAsync();
+            if (ad == null) return NotFound();
+            var userId = _userManager.GetUserId(User);
+            if (userId != ad.SellerId)
+            {
+                return Forbid();
+            }
+
+            if(ad.Status == "Aprobat" || ad.Status == "In asteptare")
+            {
+                ad.Status = "Inactiv";
+                ad.isActive = false;
+                await _db.SaveChangesAsync();
+                TempData["message"] = $"Anuntul cu \"{ad.Title}\" a fost dezactivat. ";
+            }
+
+            return RedirectToAction("MyAds");
+         }
+
+
+
+        [HttpPost]
+        [Authorize(Roles="Seller")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RequestApproval(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+            var ad = await _db.Ads
+                            .Where(a => a.Id == id)
+                            .FirstOrDefaultAsync();
+            if (ad == null) return NotFound();
+
+            if (ad.SellerId != userId) return Forbid();
+
+            if (ad.Status == "Inactiv" || ad.Status == "Respins")
+            {
+                ad.Status = "In asteptare";
+                ad.isActive = false;
+                ad.AdminFeedback = null;
+                await _db.SaveChangesAsync();
+
+                TempData["message"] = $"Anuntul \"{ad.Title}\" a fost trimis din nou spre aprobare. ";
+            }
+
+            return RedirectToAction("MyAds");
+        }
     }
 }

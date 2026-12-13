@@ -1,0 +1,50 @@
+﻿@model Microsoft.AspNetCore.Identity.IdentityUser
+
+@{
+    ViewData["Title"] = "Editare utilizator";
+    var allRoles = ViewBag.AllRoles as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    string? selectedRole = ViewBag.UserRole as string;
+}
+
+<h2 class="mb-4">Editare utilizator</h2>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="col-md-6">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label class="form-label">Nume complet</label>
+        <input type="text" name="fullName" value="@ViewBag.FullName" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="UserName" class="form-label">Username</label>
+        <input asp-for="UserName" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">Email</label>
+        <input asp-for="Email" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="PhoneNumber" class="form-label">Telefon</label>
+        <input asp-for="PhoneNumber" class="form-control" />
+    </div>
+
+    <div class="mb-4">
+        <label class="form-label">Rol utilizator</label>
+        <select name="newRole" class="form-select">
+            <option value="">Utilizator standard</option>
+            @foreach (var item in allRoles)
+            {
+                <option value="@item.Value" selected="@(item.Value == selectedRole)">@item.Text</option>
+            }
+        </select>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success">Salvează modificările</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Anulează</a>
+    </div>
+</form>

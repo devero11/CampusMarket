@@ -1,0 +1,88 @@
+﻿@model IEnumerable<CampusMarket.Models.OrderItem>
+
+@{
+    ViewData["Title"] = "Vanzarile mele";
+    var buyerProfiles = ViewBag.BuyerProfiles as Dictionary<string, CampusMarket.Models.UserProfile>
+        ?? new Dictionary<string, CampusMarket.Models.UserProfile>();
+    decimal totalRevenue = Model.Sum(i => i.UnitPrice * i.Quantity);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Vanzarile mele</h2>
+    @if (Model.Any())
+    {
+        <span class="badge bg-primary fs-6">Total incasari: @totalRevenue.ToString("0.00") RON</span>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Nu ai inca niciun produs rezervat de alti utilizatori.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Data</th>
+                    <th>Cumparator</th>
+                    <th>Contact</th>
+                    <th>Produs</th>
+                    <th>Cantitate</th>
+                    <th>Pret unitar</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var buyerId = item.Order?.UserId ?? "";
+                    buyerProfiles.TryGetValue(buyerId, out var profile);
+                    var buyerName = !string.IsNullOrWhiteSpace(profile?.FullName)
+                        ? profile.FullName
+                        : (item.Order?.User?.UserName ?? "Necunoscut");
+
+                    <tr>
+                        <td>@item.Order?.OrderDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(buyerId))
+                            {
+                                <a asp-controller="UserProfiles" asp-action="Details" asp-route-id="@buyerId">
+                                    @buyerName
+                                </a>
+                            }
+                            else
+                            {
+                                @buyerName
+                            }
+                        </td>
+                        <td>
+                            <small class="d-block">@item.Order?.User?.Email</small>
+                            @if (!string.IsNullOrWhiteSpace(profile?.ContactPhone))
+                            {
+                                <small class="text-muted">@profile.ContactPhone</small>
+                            }
+                        </td>
+                        <td>
+                            @if (item.AdId.HasValue)
+                            {
+                                <a asp-controller="Ads" asp-action="Details" asp-route-id="@item.AdId">
+                                    @item.AdTitle
+                                </a>
+                            }
+                            else
+                            {
+                                <span>@item.AdTitle</span>
+                                <small class="text-muted">(sters)</small>
+                            }
+                        </td>
+                        <td>@item.Quantity buc.</td>
+                        <td>@item.UnitPrice.ToString("0.00") RON</td>
+                        <td class="fw-bold">@((item.UnitPrice * item.Quantity).ToString("0.00")) RON</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

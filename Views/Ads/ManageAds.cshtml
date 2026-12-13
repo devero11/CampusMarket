@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Gestionare anunturi";
+    var activeSellerIds = ViewBag.ActiveSellerIds as List<string> ?? new List<string>();
 
     var statusGroups = new[]
     {
@@ -55,6 +56,7 @@
                     @foreach (var ad in adsInGroup)
                     {
                         var isRejected = ad.Status == "Respins";
+                        var isSeller = ad.SellerId != null && activeSellerIds.Contains(ad.SellerId);
                         <tr>
                             <td>
                                 <img src="@ad.ImageUrl" alt="@ad.Title" style="width: 70px; height: 70px; object-fit: cover;" class="rounded" />
@@ -71,29 +73,34 @@
                             <td>@ad.Stock</td>
                             <td>@ad.Condition</td>
                             <td>
-                                <form asp-controller="Ads" asp-action="UpdateStatus" method="post" class="d-flex flex-column gap-2">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@ad.Id" />
+                                @if (isSeller)
+                                {
+                                    <form asp-controller="Ads" asp-action="UpdateStatus" method="post" class="d-flex flex-column gap-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@ad.Id" />
 
-                                    <div class="d-flex gap-2">
-                                        <select name="status"
-                                                class="form-select form-select-sm status-select"
-                                                style="width: auto;"
-                                                onchange="toggleFeedback(this)">
-                                            <option value="In asteptare" selected="@(ad.Status == "In asteptare")">In asteptare</option>
-                                            <option value="Aprobat" selected="@(ad.Status == "Aprobat")">Aprobat</option>
-                                            <option value="Respins" selected="@(ad.Status == "Respins")">Respins</option>
-                                        </select>
-                                        <button type="submit" class="btn btn-sm btn-primary">Salveaza</button>
-                                    </div>
+                                        <div class="d-flex gap-2">
+                                            <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                                <option value="In asteptare" selected="@(ad.Status == "In asteptare")">In asteptare</option>
+                                                <option value="Aprobat" selected="@(ad.Status == "Aprobat")">Aprobat</option>
+                                                <option value="Respins" selected="@(ad.Status == "Respins")">Respins</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-primary">Salveaza</button>
+                                        </div>
 
-                                    <input type="text"
-                                           name="adminFeedback"
-                                           value="@ad.AdminFeedback"
-                                           placeholder="Motivul respingerii (obligatoriu)..."
-                                           class="form-control form-control-sm feedback-input @(isRejected ? "" : "d-none")"
-                                           required="@(isRejected ? "required" : null)" />
-                                </form>
+                                        <input type="text"
+                                               name="adminFeedback"
+                                               value="@ad.AdminFeedback"
+                                               placeholder="Motivul respingerii (obligatoriu)..."
+                                               class="form-control form-control-sm feedback-input @(isRejected ? "" : "d-none")"
+                                               required="@(isRejected ? "required" : null)" />
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary mb-1">Indisponibil</span>
+                                    <small class="text-muted d-block">Utilizatorul nu mai are rol de Seller.</small>
+                                }
                             </td>
                         </tr>
                     }
@@ -105,18 +112,19 @@
 
 @section Scripts {
     <script>
-        function toggleFeedback(selectEl) {
-            const form = selectEl.closest("form");
-            const feedbackInput = form.querySelector(".feedback-input");
+        document.querySelectorAll("select").forEach(select => {
+            select.addEventListener("change", () => {
+                const input = select.closest("form")?.querySelector(".feedback-input");
+                if (!input) return;
 
-            if (selectEl.value === "Respins") {
-                feedbackInput.classList.remove("d-none");
-                feedbackInput.setAttribute("required", "required");
-                feedbackInput.focus();
-            } else {
-                feedbackInput.classList.add("d-none");
-                feedbackInput.removeAttribute("required");
-            }
-        }
+                if (select.value === "Respins") {
+                    input.classList.remove("d-none");
+                    input.setAttribute("required", "required");
+                } else {
+                    input.classList.add("d-none");
+                    input.removeAttribute("required");
+                }
+            });
+        });
     </script>
 }

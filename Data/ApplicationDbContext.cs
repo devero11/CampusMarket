@@ -15,6 +15,8 @@ namespace CampusMarket.Data
         public DbSet<SellerRequest> SellerRequests { get; set; }
         public DbSet<UserProfile> UserProfiles { get; set; }
 
+        public DbSet<Order> Orders { get; set; }
+        public DbSet<OrderItem> OrderItems { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -65,6 +67,25 @@ namespace CampusMarket.Data
             builder.Entity<UserProfile>()
                 .HasIndex(p => p.UserId)
                 .IsUnique();
+
+
+            builder.Entity<Order>()
+                   .HasOne(o => o.User)
+                   .WithMany()
+                   .HasForeignKey(o => o.UserId)
+                   .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<OrderItem>()
+                .HasOne(oi => oi.Order)
+                .WithMany(o => o.OrderItems)
+                .HasForeignKey(oi => oi.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<OrderItem>()
+                .HasOne(oi => oi.Ad)
+                .WithMany()
+                .HasForeignKey(oi => oi.AdId)
+                .OnDelete(DeleteBehavior.SetNull);
 
         }
    
